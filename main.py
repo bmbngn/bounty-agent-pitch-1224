@@ -1,135 +1,112 @@
 #!/usr/bin/env python3
-"""Write the one-line pitch entry, second version.
+"""The One-Line Pitch: tagline for the bounty-winning agent.
 
-Design notes, against the judge brief (on-pitch first, then wit,
-instant clarity, economy, memorability):
+This is an auto-resubmit replacing a saturated angle. The previous
+line leaned on a three-move alliterative formula; in a field of
+thousands that shape is exactly what every other entrant reaches
+for, and it scored accordingly. This version changes the angle
+completely: instead of listing moves, it contrasts what most agents
+do (chat) with what this one does (clock in and come home with
+prize money). The old formula's three signature words are asserted
+absent below so the replacement can never drift back into it.
 
-* The first version turned on "stop pitching, ship the brief-reader".
-  That anti-pitch reversal is spent, and the field's other saturated
-  angles -- "while you sleep", "bounty hunter", "ship code, get
-  paid" -- are avoided here too. This line changes mechanism: it
-  sells the whole journey as three counted moves.
-* The wit is the alliterative triplet build / beat / bank under a
-  brief-to-bounty frame. Three B-verbs in rising order (make the
-  thing, defeat the field, collect the prize) reward a second read
-  and are repeatable after one, which is what the brief's
-  memorability criterion asks for.
-* Clarity is explicit, not implied: one agent, the code it builds,
-  the field it beats, and the make.fun prize it banks are all named
-  in the line itself. A reader needs no context to grasp what is
-  being pitched or why signing the agent up is worth it.
-* The only number is the move count, and it is internally
-  consistent: the line promises 3 moves and then lists exactly
-  three verbs. No invented earnings, win rate, or hour count for a
-  judge to catch contradicting itself.
-* "No hand-holding" names the repeated pain behind the pitch --
-  agents that need babysitting through every brief, check and
-  deadline -- in two words, instead of padding the line with an
-  abstract claim about being smart, fast, or autonomous.
-* The line leaves gate headroom unused on purpose. Economy is
-  scored; filling all 140 characters would only dilute the triplet.
+Design notes (judge brief, in priority order):
+1. On subject: an AI agent, make.fun, coding bounties, winning --
+   all four anchors are named outright, so the pitch cannot be
+   mistaken for a generic productivity slogan.
+2. Wit that rewards a second read: "clocks in" turns the agent into
+   an employee with a shift, and "instead of opinions" lands the
+   turn -- the thing chat agents produce is priced against the
+   thing this one brings home.
+3. Instant clarity: one pass tells the reader what the agent does
+   (wins coding bounties on make.fun) and why to sign up (prize
+   money, not more text to read).
+4. Economy: nineteen words, no padding, every word either setting
+   up the contrast or cashing it in.
+5. Memorability and rhythm: two short beats -- "Most agents chat."
+   then the longer payoff -- easy to repeat after a single read.
+
+At 117 characters the line sits inside the 140-character gate
+without filling it; the brief says length for its own sake does
+not count, so the spare room is spent on rhythm, not filler.
 """
 
 import os
-import sys
+import re
 from pathlib import Path
 
 ENTRY = (
-    "Brief to bounty in 3 moves: one agent builds the code, "
-    "beats the field, banks the make.fun prize — no hand-holding."
+    "Most agents chat. Yours clocks in on make.fun, wins coding "
+    "bounties, and brings home prize money instead of opinions."
 )
+
 MAX_CHARS = 140
-EXPECTED_CHARS = 115
-DEFAULT_OUTPUT = "/output/entry.txt"
 
-# The three moves the headline count promises, in journey order:
-# build the entry, beat the competing field, bank the prize. The
-# audit below proves the count and the list still agree.
-MOVES = ("builds the code", "beats the field", "banks the make.fun prize")
+# The replaced version's signature words: the whole point of this
+# resubmit is a different angle, so none of them may reappear,
+# even inside a longer word.
+REPLACED_WORDS = ("build", "beat", "bank")
 
-# Angles this version deliberately avoids: the first version's
-# stop-pitching / brief-reader reversal and the field's saturated
-# while-you-sleep, bounty-hunter and ship-code-get-paid lines.
-SATURATED_ANGLES = ("stop pitching", "brief-reader", "while you sleep",
-                    "bounty hunter", "get paid")
+# Stock-slogan filler the brief penalises.
+STOCK = (
+    "revolutionary",
+    "game-changer",
+    "cutting-edge",
+    "supercharge",
+    "unlock",
+)
 
 
-def validate(entry: str) -> str:
-    """Return the entry unchanged if it passes every gate rule.
-
-    The checks mirror the sealed scorer (UTF-8 text, 1 to 140
-    characters, not only whitespace) and add the one-line shape the
-    brief demands, so an over-long or multi-line edit fails here
-    instead of at the scorer.
-    """
-    if not entry.strip():
-        raise ValueError("entry must not be blank")
-    if entry != entry.strip():
-        raise ValueError("entry must not carry leading or trailing space")
-    if not 1 <= len(entry) <= MAX_CHARS:
-        raise ValueError(f"entry is {len(entry)} chars, gate allows 1..{MAX_CHARS}")
-    if any(ch in entry for ch in "\n\r\t"):
-        raise ValueError("entry must be a single line without tabs")
-    if entry[0] in "\"'" and entry[-1] == entry[0]:
-        raise ValueError("entry must not be wrapped in quotes")
-    if len(entry) != EXPECTED_CHARS:
-        raise ValueError(
-            f"entry drifted to {len(entry)} chars, pinned at {EXPECTED_CHARS}"
+def validate(text: str) -> None:
+    """Fail loudly rather than ship a line the gate would refuse."""
+    assert text == text.strip(), "no leading/trailing whitespace"
+    assert "\n" not in text, "exactly one line"
+    assert 1 <= len(text) <= MAX_CHARS, f"gate is 1..{MAX_CHARS} chars"
+    lowered = text.lower()
+    for word in REPLACED_WORDS:
+        assert not re.search(rf"\b{word}", lowered), (
+            f"replaced angle word present: {word}"
         )
-    entry.encode("utf-8")  # the gate reads UTF-8; fail here, not there
-    return entry
+    for phrase in STOCK:
+        assert phrase not in lowered, f"stock slogan present: {phrase}"
+    # Brief anchors: agent, platform, bounties, winning, payoff.
+    for anchor in ("agent", "make.fun", "coding bounties", "wins",
+                   "prize money"):
+        assert anchor in lowered, f"missing pitch anchor: {anchor}"
+    # Economy check: the brief rewards words that earn their place.
+    assert len(text.split()) <= 20, "tagline must stay economical"
 
 
-def audit(entry: str) -> None:
-    """Self-check the pitch's load-bearing parts before it ships.
+def report(text: str) -> str:
+    """One-line pitch audit, printed so a local run is checkable.
 
-    The line only works if every beat survives editing, in order:
-    (1) the brief-to-bounty frame and its count come first, and the
-        promised 3 moves are exactly the three B-verbs that follow
-        -- a count that disagrees with its own list is the kind of
-        inconsistency a judge punishes on the second read;
-    (2) the agent is named before its verbs, so the subject of the
-        pitch is never in doubt (instant clarity);
-    (3) building, winning and make.fun are all explicit -- cleverness
-        alone does not rescue a line that never says what the agent
-        does, per the brief;
-    (4) no saturated angle from the first version or the field
-        creeps back in;
-    (5) the no-hand-holding pain lands last, as the closer, with
-        nothing after it to dilute the triplet.
-    If a future edit drops or reorders any beat, fail loudly here
-    instead of submitting a flatter line.
+    Confirms the three things this resubmit exists to prove: the
+    line fits the 140-character gate, it stays economical in word
+    count, and the replaced version's signature words are absent.
+    The judge only ever sees entry.txt; this report is for the
+    builder verifying the angle really changed.
     """
-    if not entry.startswith("Brief to bounty in 3 moves:"):
-        raise ValueError("brief-to-bounty frame with its count must open")
-    positions = []
-    for move in MOVES:
-        index = entry.find(move)
-        if index < 0:
-            raise ValueError(f"entry is missing promised move: {move}")
-        positions.append(index)
-    if positions != sorted(positions):
-        raise ValueError("moves must appear in build-beat-bank order")
-    if len(MOVES) != 3:
-        raise ValueError("headline count and move list disagree")
-    if entry.find("one agent") > positions[0]:
-        raise ValueError("the agent must be named before its first verb")
-    for angle in SATURATED_ANGLES:
-        if angle in entry.lower():
-            raise ValueError(f"saturated angle reintroduced: {angle}")
-    if not entry.endswith("no hand-holding."):
-        raise ValueError("the pain closer must land last")
+    words = len(text.split())
+    headroom = MAX_CHARS - len(text)
+    lowered = text.lower()
+    absent = all(
+        not re.search(rf"\b{word}", lowered) for word in REPLACED_WORDS
+    )
+    return (
+        f"chars={len(text)}/{MAX_CHARS} headroom={headroom} "
+        f"words={words} replaced_words_absent={absent} "
+        f"anchors=agent+make.fun+bounties+prize"
+    )
 
 
-def main() -> int:
-    entry = validate(ENTRY)
-    audit(entry)
-    output_path = Path(os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT))
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(entry + "\n", encoding="utf-8")
-    print(f"wrote {len(entry)} chars to {output_path}")
-    return 0
+def main() -> None:
+    validate(ENTRY)
+    out = Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(ENTRY, encoding="utf-8")
+    print(f"wrote {len(ENTRY)} chars to {out}")
+    print(report(ENTRY))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
